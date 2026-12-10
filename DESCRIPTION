@@ -2,15 +2,15 @@ Package: aucalc
 Title: Grazing Animal Units Calculator
 Version: 0.0.0.9000
 Authors@R: 
-    person("Sam", "Swanson", role = c("aut", "cre"))
+    person("Sam", "Swanson", , "sam.swanson@shakopeedakota.org", role = c("aut", "cre"))
 Description: A Shiny app for estimating grazing animal units (AUs) from
     clip-plot vegetation samples. Users upload an Excel workbook, choose the
     grass percent and dry weight columns, and enter pasture acreage, a forage
     limit factor and an annual intake basis. The app computes AUs, shows the
     cleaned samples and exports a clean CSV with the calculation settings.
 License: MIT + file LICENSE
-URL: https://github.com/aomop/Animal-Units-Calculator
-BugReports: https://github.com/aomop/Animal-Units-Calculator/issues
+URL: https://github.com/aomop/aucalc
+BugReports: https://github.com/aomop/aucalc/issues
 Encoding: UTF-8
 Roxygen: list(markdown = TRUE)
 RoxygenNote: 7.3.3
@@ -23,7 +23,10 @@ Imports:
     janitor,
     bslib,
     rlang,
-    magrittr
+    magrittr,
+    stats,
+    tools,
+    utils
 Suggests:
     testthat (>= 3.0.0),
     withr

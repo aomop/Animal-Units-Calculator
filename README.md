@@ -97,4 +97,4 @@ This project is licensed under the [MIT License](LICENSE.md).
 ## Citation
 If you use this app in research, please cite it as:
 > Swanson, S. (2025). *Animal Units Calculator*. R package / Shiny application.
-> https://github.com/aomop/Animal-Units-Calculator
+> https://github.com/aomop/aucalc

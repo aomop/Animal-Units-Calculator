@@ -2,10 +2,13 @@
 % Please edit documentation in R/run_app.R
 \name{run_app}
 \alias{run_app}
-\title{Launch the minimal Leaflet app}
+\title{Launch the Grazing Calculator app}
 \usage{
 run_app()
 }
+\value{
+A \code{\link[shiny:shinyApp]{shiny::shinyApp()}} object.
+}
 \description{
-Launch the minimal Leaflet app
+Starts the Shiny app for estimating grazing animal units.
 }
