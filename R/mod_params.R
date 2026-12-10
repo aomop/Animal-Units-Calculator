@@ -18,7 +18,7 @@ parameterUI <- function(id) {
     shiny::selectInput(
       inputId = ns("limit_factor"),
       label   = "Limit Factor (% of forage available to grazing animals):",
-      choices = setNames(seq(10, 100, by = 10), paste0(seq(10, 100, by = 10), "%")),
+      choices = stats::setNames(seq(10, 100, by = 10), paste0(seq(10, 100, by = 10), "%")),
       selected = 40
     ),
     shiny::actionButton(ns("calculate"), "Calculate", class = "btn-primary"),
