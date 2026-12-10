@@ -100,74 +100,19 @@ dataInputServer <- function(id) {
       raw
     })
 
-    # Small helper that tries to coerce values into numerics even if they were
-    # imported as text. It is defined here so that both the guessing logic and
-    # the downstream calculations can use the same behaviour.
-    numify <- function(x) {
-      if (is.numeric(x)) return(as.numeric(x))
-      suppressWarnings(as.numeric(gsub(",", "", as.character(x))))
-    }
-
-    guess_column <- function(nm, patterns, exclude = character()) {
-      # Quickly search column names for the first match to any pattern.
-      candidates <- setdiff(nm, exclude)
-      for (pat in patterns) {
-        hits <- candidates[grepl(pat, candidates, ignore.case = TRUE)]
-        if (length(hits) > 0) return(hits[1])
-      }
-      if (length(candidates) > 0) candidates[1] else NULL
-    }
-
     # Once data is available we suggest sensible defaults for the grass and dry
-    # weight columns so that beginners do not have to guess.
+    # weight columns so that beginners do not have to guess. The matching rules
+    # live in guess_au_columns() (R/calc.R).
     shiny::observeEvent(dat(), {
       shiny::req(dat())
       nm <- names(dat())
       if (!length(nm)) return(NULL)
 
-      grass_guess <- guess_column(
-        nm,
-        patterns = c(
-          "grass.*(pct|percent|percentage|prop)",
-          "(pct|percent).*grass",
-          "^grasses$",
-          "^grass$",
-          "grasses",
-          "grass"
-        ),
-        exclude = c("prairie_unit")
-      )
-
-      dry_guess <- guess_column(
-        nm,
-        patterns = c(
-          "^dry_wegith$",
-          "dry.*weight",
-          "dry.*wt",
-          "weight.*dry",
-          "gram",
-          "g_sq",
-          "gper",
-          "dry"
-        ),
-        exclude = c("prairie_unit", grass_guess)
-      )
-
-      fallback_grass <- setdiff(nm, "prairie_unit")
-      if (!length(fallback_grass)) fallback_grass <- nm
-      fallback_grass <- fallback_grass[1]
-
-      fallback_dry <- setdiff(nm, c("prairie_unit", grass_guess))
-      if (!length(fallback_dry)) fallback_dry <- setdiff(nm, "prairie_unit")
-      if (!length(fallback_dry)) fallback_dry <- nm
-      fallback_dry <- fallback_dry[1]
-
-      selected_grass <- if (is.null(grass_guess)) fallback_grass else grass_guess
-      selected_dry <- if (is.null(dry_guess)) fallback_dry else dry_guess
+      guesses <- guess_au_columns(nm)
 
       # Push the guesses back into the UI so users can accept or override them.
-      shiny::updateSelectInput(session, "grass_col", choices = nm, selected = selected_grass)
-      shiny::updateSelectInput(session, "dry_col", choices = nm, selected = selected_dry)
+      shiny::updateSelectInput(session, "grass_col", choices = nm, selected = guesses$grass)
+      shiny::updateSelectInput(session, "dry_col", choices = nm, selected = guesses$dry)
     }, ignoreNULL = FALSE)
 
     # The cleaned dataset keeps the user-selected columns available in a tidy
@@ -184,30 +129,24 @@ dataInputServer <- function(id) {
       df$grass_pct  <- numify(df[[input$grass_col]])
       df$dry_weight <- numify(df[[input$dry_col]])
       
-      # --- NEW: normalize grass to 0-100% if user uploaded proportions (0-1) ---
-      if (any(!is.na(df$grass_pct))) {
-        # Heuristics: either all values ≤ 1.05 OR at least 80% of non-NA values ≤ 1
-        prop_like <- (max(df$grass_pct, na.rm = TRUE) <= 1.05) ||
-          (mean(df$grass_pct <= 1, na.rm = TRUE) >= 0.80)
-        
-        if (prop_like) {
-          df$grass_pct <- df$grass_pct * 100
-          shiny::showNotification(
-            "Interpreting grass values as proportions (0-1). Converted to percents (0-100).",
-            type = "message"
-          )
-        }
+      # Normalize grass to 0-100% if the user uploaded proportions (0-1), and
+      # clamp anything outside 0-100. See normalize_grass_pct() in R/calc.R.
+      grass <- normalize_grass_pct(df$grass_pct)
+      df$grass_pct <- grass$pct
+
+      if (grass$converted) {
+        shiny::showNotification(
+          "Interpreting grass values as proportions (0-1). Converted to percents (0-100).",
+          type = "message"
+        )
       }
-      
-      # Clamp to a sensible range and notify if anything was out of bounds
-      if (any(df$grass_pct < 0 | df$grass_pct > 100, na.rm = TRUE)) {
+      if (grass$clamped) {
         shiny::showNotification(
           "Some grass % values were outside 0-100; clamped to bounds.",
           type = "warning"
         )
-        df$grass_pct <- pmin(pmax(df$grass_pct, 0), 100)
       }
-      
+
       df
     })
     

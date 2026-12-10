@@ -121,7 +121,7 @@ resultsServer <- function(id, data_inputs, parameter_inputs, k_const) {
         # Convert the percent into a proportion so the formula works as expected.
         grass_proportion = dplyr::if_else(.data$usable_for_au, .data$grass_pct / 100, NA_real_),
         # Pre-compute each row's contribution to the numerator of the AU formula.
-        au_component = dplyr::if_else(.data$usable_for_au, .data$dry_weight * .data$grass_proportion * k_const, NA_real_)
+        au_component = au_components(.data$dry_weight, .data$grass_pct, k_const)
       )
 
       calc_state$payload <- list(
@@ -169,8 +169,13 @@ resultsServer <- function(id, data_inputs, parameter_inputs, k_const) {
         return("No usable value could be calculated.")
       }
 
-      den <- c_reactive() * payload$usable  # denominator of the AU equation
-      val <- payload$acreage * payload$sum_component * (limit_factor() / 100) / den
+      val <- calc_aus(
+        acreage = payload$acreage,
+        sum_component = payload$sum_component,
+        n_usable = payload$usable,
+        intake = c_reactive(),
+        limit_factor = limit_factor()
+      )
       if (is.na(val)) {
         "No usable value could be calculated."
       } else {
@@ -241,8 +246,13 @@ resultsServer <- function(id, data_inputs, parameter_inputs, k_const) {
           return(invisible(NULL))
         }
 
-        den <- c_reactive() * payload$usable
-        au_val <- payload$acreage * payload$sum_component * (limit_factor() / 100) / den
+        au_val <- calc_aus(
+          acreage = payload$acreage,
+          sum_component = payload$sum_component,
+          n_usable = payload$usable,
+          intake = c_reactive(),
+          limit_factor = limit_factor()
+        )
 
         clean_df <- payload$clean_df %>%
           dplyr::transmute(
@@ -271,14 +281,16 @@ resultsServer <- function(id, data_inputs, parameter_inputs, k_const) {
         con <- file(file, open = "wt")
         writeLines(paste(header_parts, collapse = "|"), con)
 
-        utils::write.table(clean_df,
+        # write.table() warns when appending column names after the metadata
+        # line; that is exactly what we want here, so silence it.
+        suppressWarnings(utils::write.table(clean_df,
                     con,
                     sep = ",",
                     row.names = FALSE,
                     col.names = TRUE,  # still write the column labels
                     na = "",
                     qmethod = "double",
-                    append = TRUE)
+                    append = TRUE))
 
         close(con)
       }

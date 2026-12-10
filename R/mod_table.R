@@ -22,35 +22,26 @@ tableUI <- function(id) {
 #' @param data_inputs Reactive list returned from `dataInputServer()`.
 tableServer <- function(id, data_inputs) {
   shiny::moduleServer(id, function(input, output, session) {
-    # Pre-build a small datatable so we can reuse it when nothing is uploaded.
-    empty_tbl <- DT::datatable(
-      data.frame(Message = "Upload a spreadsheet to begin."),
-      options = list(dom = 't'),
-      rownames = FALSE
-    )
+    # Builds the data frame to show. When there is nothing to show it returns a
+    # one-column "Message" data frame instead, so the table explains why.
+    table_data <- shiny::reactive({
+      message_df <- function(msg) data.frame(Message = msg)
 
-    output$tbl <- DT::renderDT({
       file_info <- data_inputs$file()
       if (is.null(file_info)) {
-        return(empty_tbl)
+        return(message_df("Upload a spreadsheet to begin."))
       }
 
       calc_df <- data_inputs$calc_df()
       if (is.null(calc_df) || nrow(calc_df) == 0) {
         # Inform the user that the sheet itself did not produce any rows.
-        return(DT::datatable(
-          data.frame(Message = "No records available from the selected sheet."),
-          options = list(dom = 't')
-        ))
+        return(message_df("No records available from the selected sheet."))
       }
 
       usable_df <- data_inputs$usable_df()
       if (nrow(usable_df) == 0) {
         # Acknowledge when all rows were filtered because of missing values.
-        return(DT::datatable(
-          data.frame(Message = "No usable rows (missing values in selected grass % or dry weight columns)."),
-          options = list(dom = 't')
-        ))
+        return(message_df("No usable rows (missing values in selected grass % or dry weight columns)."))
       }
 
       display_df <- usable_df %>%
@@ -65,9 +56,15 @@ tableServer <- function(id, data_inputs) {
       # Keep only the columns that actually exist, preserving the column order.
       display_cols <- display_cols[display_cols %in% names(display_df)]
 
-      display_df %>%
-        dplyr::select(dplyr::all_of(display_cols)) %>%
-        DT::datatable(options = list(pageLength = 10, autoWidth = TRUE), rownames = FALSE)
+      dplyr::select(display_df, dplyr::all_of(display_cols))
+    })
+
+    output$tbl <- DT::renderDT({
+      df <- table_data()
+      if (identical(names(df), "Message")) {
+        return(DT::datatable(df, options = list(dom = 't'), rownames = FALSE))
+      }
+      DT::datatable(df, options = list(pageLength = 10, autoWidth = TRUE), rownames = FALSE)
     })
   })
 }
