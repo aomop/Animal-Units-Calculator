@@ -7,7 +7,7 @@ app_ui <- function() {
     bg        = "#161b22",
     fg        = "#ffffff",
     primary   = "#c9a227",
-    base_font = bslib::font_google("Lato")
+    base_font = bslib::font_google("Lato", local = FALSE)
   )
 
   shiny::tagList(

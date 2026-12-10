@@ -16,10 +16,10 @@ parameterUI <- function(id) {
   shiny::tagList(
     shiny::numericInput(ns("acreage"), "Pasture acreage (A):", value = NA, min = 0, step = 0.5),
     shiny::selectInput(
-      inputId = "limit_factor",
+      inputId = ns("limit_factor"),
       label   = "Limit Factor (% of forage available to grazing animals):",
-      choices = paste0(seq(10, 100, by = 10), "%"),
-      selected = "40%"
+      choices = setNames(seq(10, 100, by = 10), paste0(seq(10, 100, by = 10), "%")),
+      selected = 40
     ),
     shiny::actionButton(ns("calculate"), "Calculate", class = "btn-primary"),
     shiny::radioButtons(

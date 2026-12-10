@@ -32,7 +32,7 @@ resultsMainUI <- function(id) {
     shiny::tags$br(),
     shiny::withMathJax(
       shiny::tags$p(
-        "\\({\\Large \\text{AUs} = \\frac{A \\cdot L \\cdot \\sum_{i=1}^{n} (w_i \\cdot g_i \\cdot K)}{2 \\cdot C \\cdot n}}\\)",
+        "\\({\\Large \\text{AUs} = \\frac{A \\cdot L \\cdot \\sum_{i=1}^{n} (w_i \\cdot g_i \\cdot K)}{C \\cdot n}}\\)",
         style = "font-weight:bold; font-size: 18px;"
       ),
       shiny::tags$p(
@@ -44,8 +44,7 @@ resultsMainUI <- function(id) {
           shiny::tags$li(shiny::tags$span("\\(K\\) = conversion constant (", shiny::textOutput(ns("k_show"), inline = TRUE), ")")),
           shiny::tags$li(shiny::tags$span("\\(L\\) = limit factor (", shiny::textOutput(ns("limit_show"), inline = TRUE), " of available forage)")),
           shiny::tags$li(shiny::tags$span("\\(C\\) = lbs of forage consumed per AU per year (", shiny::textOutput(ns("c_show"), inline = TRUE), ")")),
-          shiny::tags$li("\\(n\\) = total number of samples"),
-          shiny::tags$li("\\(2\\) = halving factor")
+          shiny::tags$li("\\(n\\) = total number of samples")
         )
       )
     )
@@ -170,7 +169,7 @@ resultsServer <- function(id, data_inputs, parameter_inputs, k_const) {
         return("No usable value could be calculated.")
       }
 
-      den <- 2 * c_reactive() * payload$usable  # denominator of the AU equation
+      den <- c_reactive() * payload$usable  # denominator of the AU equation
       val <- payload$acreage * payload$sum_component * (limit_factor() / 100) / den
       if (is.na(val)) {
         "No usable value could be calculated."
@@ -242,7 +241,7 @@ resultsServer <- function(id, data_inputs, parameter_inputs, k_const) {
           return(invisible(NULL))
         }
 
-        den <- 2 * c_reactive() * payload$usable
+        den <- c_reactive() * payload$usable
         au_val <- payload$acreage * payload$sum_component * (limit_factor() / 100) / den
 
         clean_df <- payload$clean_df %>%
