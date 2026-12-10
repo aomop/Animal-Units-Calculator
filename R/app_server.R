@@ -7,8 +7,6 @@
 #' @param session Shiny session object.
 app_server <- function(input, output, session) {
 
-  K_CONST <- 96.033
-
   data_inputs <- dataInputServer("data")
   parameter_inputs <- parameterServer("params")
   resultsServer("results", data_inputs, parameter_inputs, K_CONST)
